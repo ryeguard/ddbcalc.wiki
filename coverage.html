@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ryeguard/ddbcalc/calculator.go (55.1%)</option>
+				<option value="file0">github.com/ryeguard/ddbcalc/calculator.go (90.2%)</option>
 				
 				</select>
 			</div>
@@ -112,18 +112,22 @@ func StructSizeInBytes(s interface{}) (int, error) <span class="cov8" title="1">
 }
 
 func sizeInBytes(av *types.AttributeValue) (int, error) <span class="cov8" title="1">{
-        if av == nil </span><span class="cov0" title="0">{
+        if av == nil </span><span class="cov8" title="1">{
                 return 0, nil
         }</span>
 
         <span class="cov8" title="1">switch _av := (*av).(type) </span>{
+        case nil:<span class="cov8" title="1">
+                return 0, nil</span>
         case *types.AttributeValueMemberS:<span class="cov8" title="1">
                 return len(_av.Value), nil</span>
         case *types.AttributeValueMemberN:<span class="cov8" title="1">
                 return len(_av.Value), nil</span>
         case *types.AttributeValueMemberB:<span class="cov8" title="1">
                 return len(_av.Value), nil</span>
-        case *types.AttributeValueMemberBOOL, *types.AttributeValueMemberNULL:<span class="cov8" title="1">
+        case *types.AttributeValueMemberBOOL:<span class="cov8" title="1">
+                return 1, nil</span>
+        case *types.AttributeValueMemberNULL:<span class="cov8" title="1">
                 return 1, nil</span>
         case *types.AttributeValueMemberBS:<span class="cov8" title="1">
                 size := 0
@@ -142,31 +146,31 @@ func sizeInBytes(av *types.AttributeValue) (int, error) <span class="cov8" title
                         size += overheadElement</span>
                 }
                 <span class="cov8" title="1">return size, nil</span>
-        case *types.AttributeValueMemberM:<span class="cov0" title="0">
+        case *types.AttributeValueMemberM:<span class="cov8" title="1">
                 size := overheadMemberM
-                for k, v := range _av.Value </span><span class="cov0" title="0">{
+                for k, v := range _av.Value </span><span class="cov8" title="1">{
                         size += len(k)
                         s, err := sizeInBytes(&amp;v)
                         if err != nil </span><span class="cov0" title="0">{
                                 return 0, err
                         }</span>
-                        <span class="cov0" title="0">size += s
+                        <span class="cov8" title="1">size += s
                         size += overheadElement</span>
                 }
-                <span class="cov0" title="0">return size, nil</span>
+                <span class="cov8" title="1">return size, nil</span>
 
-        case *types.AttributeValueMemberNS:<span class="cov0" title="0">
+        case *types.AttributeValueMemberNS:<span class="cov8" title="1">
                 size := 0
-                for _, v := range _av.Value </span><span class="cov0" title="0">{
+                for _, v := range _av.Value </span><span class="cov8" title="1">{
                         size += len(v)
                 }</span>
-                <span class="cov0" title="0">return size, nil</span>
-        case *types.AttributeValueMemberSS:<span class="cov0" title="0">
+                <span class="cov8" title="1">return size, nil</span>
+        case *types.AttributeValueMemberSS:<span class="cov8" title="1">
                 size := 0
-                for _, v := range _av.Value </span><span class="cov0" title="0">{
+                for _, v := range _av.Value </span><span class="cov8" title="1">{
                         size += len(v)
                 }</span>
-                <span class="cov0" title="0">return size, nil</span>
+                <span class="cov8" title="1">return size, nil</span>
         default:<span class="cov0" title="0">
                 return 0, fmt.Errorf("unknown type: %T", _av)</span>
         }

@@ -55,7 +55,11 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ryeguard/ddbcalc/calculator.go (90.2%)</option>
+				<option value="file0">github.com/ryeguard/ddbcalc/cmd/ddbcalc/main.go (47.8%)</option>
+				
+				<option value="file1">github.com/ryeguard/ddbcalc/ddbcalc.go (83.3%)</option>
+				
+				<option value="file2">github.com/ryeguard/ddbcalc/internal/calc/calc.go (92.3%)</option>
 				
 				</select>
 			</div>
@@ -69,29 +73,79 @@
 		</div>
 		<div id="content">
 		
-		<pre class="file" id="file0" style="display: none">package ddbcalc
+		<pre class="file" id="file0" style="display: none">package main
 
 import (
+        "encoding/json"
+        "flag"
         "fmt"
+        "io"
+        "os"
 
+        "github.com/ryeguard/ddbcalc"
+)
+
+var fileFlag = flag.String("file", "", "The file path and name to read. Must be a json file. Required.")
+
+func readJSON(file string) (map[string]interface{}, error) <span class="cov8" title="1">{
+        f, err := os.Open(file)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("open: %w", err)
+        }</span>
+        <span class="cov8" title="1">defer f.Close()
+
+        b, err := io.ReadAll(f)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("read: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">var data map[string]interface{}
+        err = json.Unmarshal(b, &amp;data)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("unmarshal: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">return data, nil</span>
+}
+
+func main() <span class="cov0" title="0">{
+        flag.Parse()
+
+        if *fileFlag == "" </span><span class="cov0" title="0">{
+                flag.PrintDefaults()
+                os.Exit(1)
+        }</span>
+
+        <span class="cov0" title="0">data, err := readJSON(*fileFlag)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(fmt.Sprintf("readJSON: %v", err))</span>
+        }
+
+        <span class="cov0" title="0">size, err := ddbcalc.StructSizeInBytes(data)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(fmt.Sprintf("StructSizeInBytes: %v", err))</span>
+        }
+
+        <span class="cov0" title="0">fmt.Printf("The resulting DynamoDB item size is %d bytes\n", size)</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package ddbcalc
+
+import (
         "github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
         "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+        "github.com/ryeguard/ddbcalc/internal/calc"
 )
 
 const SizeLimitInBytes = 400_000 // 400 KB
-
-const (
-        overheadMemberM = 3 // 3 byte
-        overheadMemberL = 3 // 3 byte
-        overheadElement = 1 // 1 byte
-)
 
 // MapSizeInBytes returns the size of a map of AttributeValue in bytes.
 func MapSizeInBytes(m map[string]types.AttributeValue) (int, error) <span class="cov8" title="1">{
         size := 0
         for k, v := range m </span><span class="cov8" title="1">{
                 size += len([]byte(k))
-                s, err := sizeInBytes(&amp;v)
+                s, err := calc.SizeInBytes(&amp;v)
                 if err != nil </span><span class="cov0" title="0">{
                         return 0, err
                 }</span>
@@ -110,8 +164,24 @@ func StructSizeInBytes(s interface{}) (int, error) <span class="cov8" title="1">
 
         <span class="cov8" title="1">return MapSizeInBytes(av)</span>
 }
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package calc
 
-func sizeInBytes(av *types.AttributeValue) (int, error) <span class="cov8" title="1">{
+import (
+        "fmt"
+
+        "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+)
+
+
+const (
+        overheadMemberM = 3 // 3 byte
+        overheadMemberL = 3 // 3 byte
+        overheadElement = 1 // 1 byte
+)
+
+func SizeInBytes(av *types.AttributeValue) (int, error) <span class="cov8" title="1">{
         if av == nil </span><span class="cov8" title="1">{
                 return 0, nil
         }</span>
@@ -138,7 +208,7 @@ func sizeInBytes(av *types.AttributeValue) (int, error) <span class="cov8" title
         case *types.AttributeValueMemberL:<span class="cov8" title="1">
                 size := overheadMemberL
                 for _, v := range _av.Value </span><span class="cov8" title="1">{
-                        s, err := sizeInBytes(&amp;v)
+                        s, err := SizeInBytes(&amp;v)
                         if err != nil </span><span class="cov0" title="0">{
                                 return 0, err
                         }</span>
@@ -150,7 +220,7 @@ func sizeInBytes(av *types.AttributeValue) (int, error) <span class="cov8" title
                 size := overheadMemberM
                 for k, v := range _av.Value </span><span class="cov8" title="1">{
                         size += len(k)
-                        s, err := sizeInBytes(&amp;v)
+                        s, err := SizeInBytes(&amp;v)
                         if err != nil </span><span class="cov0" title="0">{
                                 return 0, err
                         }</span>

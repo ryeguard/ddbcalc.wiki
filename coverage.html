@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/ryeguard/ddbcalc/ddbcalc.go (83.3%)</option>
 				
-				<option value="file2">github.com/ryeguard/ddbcalc/internal/calc/calc.go (92.3%)</option>
+				<option value="file2">github.com/ryeguard/ddbcalc/internal/calc/calc.go (87.8%)</option>
 				
 				</select>
 			</div>
@@ -94,13 +94,14 @@ func readJSON(file string) (map[string]interface{}, error) <span class="cov8" ti
         }</span>
         <span class="cov8" title="1">defer f.Close()
 
-        b, err := io.ReadAll(f)
+        bytes, err := io.ReadAll(f)
         if err != nil </span><span class="cov0" title="0">{
                 return nil, fmt.Errorf("read: %w", err)
         }</span>
 
         <span class="cov8" title="1">var data map[string]interface{}
-        err = json.Unmarshal(b, &amp;data)
+
+        err = json.Unmarshal(bytes, &amp;data)
         if err != nil </span><span class="cov8" title="1">{
                 return nil, fmt.Errorf("unmarshal: %w", err)
         }</span>
@@ -133,6 +134,8 @@ func main() <span class="cov0" title="0">{
 		<pre class="file" id="file1" style="display: none">package ddbcalc
 
 import (
+        "fmt"
+
         "github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
         "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
         "github.com/ryeguard/ddbcalc/internal/calc"
@@ -145,12 +148,15 @@ func MapSizeInBytes(m map[string]types.AttributeValue) (int, error) <span class=
         size := 0
         for k, v := range m </span><span class="cov8" title="1">{
                 size += len([]byte(k))
+
                 s, err := calc.SizeInBytes(&amp;v)
                 if err != nil </span><span class="cov0" title="0">{
-                        return 0, err
+                        return 0, fmt.Errorf("size in bytes: %w", err)
                 }</span>
+
                 <span class="cov8" title="1">size += s</span>
         }
+
         <span class="cov8" title="1">return size, nil</span>
 }
 
@@ -159,7 +165,7 @@ func MapSizeInBytes(m map[string]types.AttributeValue) (int, error) <span class=
 func StructSizeInBytes(s interface{}) (int, error) <span class="cov8" title="1">{
         av, err := attributevalue.MarshalMap(s)
         if err != nil </span><span class="cov0" title="0">{
-                return 0, err
+                return 0, fmt.Errorf("marshal map: %w", err)
         }</span>
 
         <span class="cov8" title="1">return MapSizeInBytes(av)</span>
@@ -173,7 +179,6 @@ import (
 
         "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
-
 
 const (
         overheadMemberM = 3 // 3 byte
@@ -204,46 +209,63 @@ func SizeInBytes(av *types.AttributeValue) (int, error) <span class="cov8" title
                 for _, v := range _av.Value </span><span class="cov8" title="1">{
                         size += len(v)
                 }</span>
-                <span class="cov8" title="1">return size, nil</span>
-        case *types.AttributeValueMemberL:<span class="cov8" title="1">
-                size := overheadMemberL
-                for _, v := range _av.Value </span><span class="cov8" title="1">{
-                        s, err := SizeInBytes(&amp;v)
-                        if err != nil </span><span class="cov0" title="0">{
-                                return 0, err
-                        }</span>
-                        <span class="cov8" title="1">size += s
-                        size += overheadElement</span>
-                }
-                <span class="cov8" title="1">return size, nil</span>
-        case *types.AttributeValueMemberM:<span class="cov8" title="1">
-                size := overheadMemberM
-                for k, v := range _av.Value </span><span class="cov8" title="1">{
-                        size += len(k)
-                        s, err := SizeInBytes(&amp;v)
-                        if err != nil </span><span class="cov0" title="0">{
-                                return 0, err
-                        }</span>
-                        <span class="cov8" title="1">size += s
-                        size += overheadElement</span>
-                }
-                <span class="cov8" title="1">return size, nil</span>
 
+                <span class="cov8" title="1">return size, nil</span>
+        case *types.AttributeValueMemberL:<span class="cov0" title="0">
+                return listSize(_av)</span>
+        case *types.AttributeValueMemberM:<span class="cov0" title="0">
+                return mapSize(_av)</span>
         case *types.AttributeValueMemberNS:<span class="cov8" title="1">
                 size := 0
                 for _, v := range _av.Value </span><span class="cov8" title="1">{
                         size += len(v)
                 }</span>
+
                 <span class="cov8" title="1">return size, nil</span>
         case *types.AttributeValueMemberSS:<span class="cov8" title="1">
                 size := 0
                 for _, v := range _av.Value </span><span class="cov8" title="1">{
                         size += len(v)
                 }</span>
+
                 <span class="cov8" title="1">return size, nil</span>
         default:<span class="cov0" title="0">
                 return 0, fmt.Errorf("unknown type: %T", _av)</span>
         }
+}
+
+func listSize(l *types.AttributeValueMemberL) (int, error) <span class="cov8" title="1">{
+        size := overheadMemberL
+
+        for _, v := range l.Value </span><span class="cov8" title="1">{
+                s, err := SizeInBytes(&amp;v)
+                if err != nil </span><span class="cov0" title="0">{
+                        return 0, err
+                }</span>
+
+                <span class="cov8" title="1">size += s
+                size += overheadElement</span>
+        }
+
+        <span class="cov8" title="1">return size, nil</span>
+}
+
+func mapSize(m *types.AttributeValueMemberM) (int, error) <span class="cov8" title="1">{
+        size := overheadMemberM
+
+        for k, v := range m.Value </span><span class="cov8" title="1">{
+                size += len(k)
+
+                s, err := SizeInBytes(&amp;v)
+                if err != nil </span><span class="cov0" title="0">{
+                        return 0, err
+                }</span>
+
+                <span class="cov8" title="1">size += s
+                size += overheadElement</span>
+        }
+
+        <span class="cov8" title="1">return size, nil</span>
 }
 </pre>
 		

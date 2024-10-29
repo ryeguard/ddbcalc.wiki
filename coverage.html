@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/ryeguard/ddbcalc/ddbcalc.go (88.9%)</option>
 				
-				<option value="file2">github.com/ryeguard/ddbcalc/internal/calc/calc.go (94.1%)</option>
+				<option value="file2">github.com/ryeguard/ddbcalc/internal/calc/calc.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -201,9 +201,9 @@ func SizeInBytes(av *types.AttributeValue) int <span class="cov8" title="1">{
                 }</span>
 
                 <span class="cov8" title="1">return size</span>
-        case *types.AttributeValueMemberL:<span class="cov0" title="0">
+        case *types.AttributeValueMemberL:<span class="cov8" title="1">
                 return listSize(_av)</span>
-        case *types.AttributeValueMemberM:<span class="cov0" title="0">
+        case *types.AttributeValueMemberM:<span class="cov8" title="1">
                 return mapSize(_av)</span>
         case *types.AttributeValueMemberNS:<span class="cov8" title="1">
                 size := 0

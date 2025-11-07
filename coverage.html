@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ryeguard/ddbcalc/cmd/ddbcalc/main.go (47.8%)</option>
+				<option value="file0">github.com/ryeguard/ddbcalc/cmd/ddbcalc/main.go (48.0%)</option>
 				
 				<option value="file1">github.com/ryeguard/ddbcalc/ddbcalc.go (88.9%)</option>
 				
@@ -88,13 +88,18 @@ import (
 var fileFlag = flag.String("file", "", "The file path and name to read. Must be a json file. Required.")
 
 func readJSON(file string) (map[string]interface{}, error) <span class="cov8" title="1">{
-        f, err := os.Open(file)
+        fileHandle, err := os.Open(file)
         if err != nil </span><span class="cov8" title="1">{
                 return nil, fmt.Errorf("open: %w", err)
         }</span>
-        <span class="cov8" title="1">defer f.Close()
 
-        bytes, err := io.ReadAll(f)
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                if closeErr := fileHandle.Close(); closeErr != nil </span><span class="cov0" title="0">{
+                        err = fmt.Errorf("close: %w", closeErr)
+                }</span>
+        }()
+
+        <span class="cov8" title="1">bytes, err := io.ReadAll(fileHandle)
         if err != nil </span><span class="cov0" title="0">{
                 return nil, fmt.Errorf("read: %w", err)
         }</span>
